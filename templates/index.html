@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertidor a WebP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluir Alpine.js para la reactividad ligera -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5); 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.8); 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 1); 
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-50 min-h-screen p-4 md:p-8 font-sans antialiased bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
+    
+    <div class="max-w-5xl mx-auto" x-data="converterApp()">
+        <header class="mb-10 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+                <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400 flex items-center justify-center md:justify-start gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-10 h-10 text-blue-500">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                    </svg>                  
+                    PRO Converter WebP
+                </h1>
+                <p class="text-slate-400 mt-2 text-lg">Optimiza colecciones masivas de .jpg y .png a WebP</p>
+            </div>
+            
+            <div class="flex gap-2 bg-slate-900/50 p-1.5 rounded-lg border border-slate-700/50 backdrop-blur-sm">
+                <button @click="mode = 'drag'" :class="mode === 'drag' ? 'bg-slate-800 text-blue-400 shadow' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'" class="px-4 py-2 rounded-md transition font-medium text-sm flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                    Archivos
+                </button>
+                <button @click="mode = 'folder'" :class="mode === 'folder' ? 'bg-slate-800 text-blue-400 shadow' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'" class="px-4 py-2 rounded-md transition font-medium text-sm flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" /></svg>
+                    Carpeta Local
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Zona Central (Arrastrar y Soltar / Carpeta Local) -->
+            <div class="md:col-span-2 flex flex-col gap-6">
+                <!-- Modo Drag & Drop -->
+                <div x-show="mode === 'drag'"
+                    class="border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center transition-colors min-h-[300px]"
+                    :class="isDragging ? 'border-blue-500 bg-blue-900/20' : 'border-slate-700 bg-slate-800/50 hover:border-slate-500'"
+                    @dragover.prevent="isDragging = true"
+                    @dragleave.prevent="isDragging = false"
+                    @drop.prevent="handleDrop($event)"
+                    @click="$refs.fileInput.click()"
+                >
+                    <input type="file" x-ref="fileInput" class="hidden" multiple accept=".png,.jpg,.jpeg" @change="handleFileSelect($event)">
+                    
+                    <div class="text-blue-500 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+                        </svg>
+                    </div>
+                    
+                    <h3 class="text-xl font-bold mb-2">Arrastra imágenes aquí</h3>
+                    <p class="text-slate-400 text-sm">o haz clic para explorar tus archivos</p>
+                </div>
+
+                <!-- Modo Carpeta Local -->
+                <div x-show="mode === 'folder'" class="bg-slate-800/50 rounded-xl p-6 border border-slate-700 min-h-[300px]" style="display: none;">
+                    <h3 class="text-xl font-bold mb-2">Procesar directorio local</h3>
+                    <p class="text-slate-400 mb-6 text-sm">Convierte archivos rápidamente desde tu disco duro de forma masiva sin subirlos al navegador.</p>
+                    
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Directorio de Entrada (Ruta Absoluta)</label>
+                            <div class="flex gap-2">
+                                <input type="text" x-model="localConfig.inputDir" placeholder="Ej: /home/jos/Descargas/imagenes_origen" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                                <button @click="browseDirectory('inputDir')" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white px-4 py-2 rounded transition shrink-0 text-sm font-medium">Buscar</button>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Directorio de Salida (Ruta Absoluta)</label>
+                            <div class="flex gap-2">
+                                <input type="text" x-model="localConfig.outputDir" placeholder="Ej: /home/jos/Descargas/imagenes_destino" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                                <button @click="browseDirectory('outputDir')" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white px-4 py-2 rounded transition shrink-0 text-sm font-medium">Buscar</button>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 cursor-pointer mt-2">
+                            <input type="checkbox" x-model="localConfig.recursive" class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-blue-500">
+                            <span class="text-sm text-slate-300">Incluir subcarpetas recursivamente</span>
+                        </label>
+
+                        <button @click="scanFolder()" class="mt-4 px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded transition font-medium disabled:opacity-50" :disabled="isScanning || !localConfig.inputDir || !localConfig.outputDir">
+                            <span x-show="!isScanning">Escanear y Preparar Archivos</span>
+                            <span x-show="isScanning" class="flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                Escaneando...
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progreso y Resultados -->
+                <div class="bg-slate-800 rounded-xl p-6 shadow-xl border border-slate-700/50" x-show="files.length > 0" x-transition>
+                    
+                    <!-- Global Progress Bar -->
+                    <div class="mb-6 p-4 bg-slate-900 rounded-lg border border-slate-700" x-show="mode === 'folder' || isConverting">
+                        <div class="flex justify-between items-end mb-2">
+                            <div>
+                                <h4 class="font-bold text-lg text-white">Progreso General</h4>
+                                <p class="text-sm text-slate-400" x-text="`${filesContentCompleted} de ${files.length} archivos procesados`"></p>
+                            </div>
+                            <div class="text-2xl font-black text-blue-400" x-text="`${globalProgress}%`"></div>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-3 mb-1 overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-3 rounded-full transition-all duration-300 ease-out" :style="`width: ${globalProgress}%`"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Cola de conversión (<span x-text="files.length"></span>)</h3>
+                        <div class="flex gap-2">
+                            <button @click="clearFiles()" class="text-sm px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 transition font-medium" x-show="!isConverting">Limpiar Cola</button>
+                            <button @click="startConversion()" class="text-sm px-6 py-2 rounded bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg font-bold transition transform hover:-translate-y-0.5" :disabled="isConverting || files.length === 0">
+                                <span x-show="!isConverting">Iniciar Conversión Masiva</span>
+                                <span x-show="isConverting" class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Procesando...
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Lista de archivos -->
+                    <ul class="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                        <template x-for="(file, index) in files" :key="index">
+                            <li class="bg-slate-700/50 p-3 rounded-lg flex items-center justify-between">
+                                <div class="flex items-center gap-3 overflow-hidden">
+                                    <div class="text-slate-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                                        </svg>
+                                    </div>
+                                    <span class="truncate text-sm" x-text="file.isLocal ? file.filename : file.obj.name"></span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <!-- Status -->
+                                    <span x-show="file.status === 'pending'" class="text-xs text-slate-400 bg-slate-600/50 px-2 py-1 rounded">Pendiente</span>
+                                    <span x-show="file.status === 'converting'" class="text-xs text-blue-400 bg-blue-900/30 px-2 py-1 rounded flex items-center gap-1">
+                                        <svg class="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                        Procesando
+                                    </span>
+                                    <span x-show="file.status === 'done'" class="text-xs text-green-400 bg-green-900/30 px-2 py-1 rounded flex gap-1">
+                                        Ahorro: <span x-text="file.result.reduction + '%'"></span>
+                                    </span>
+                                    <span x-show="file.status === 'error'" class="text-xs text-red-400 bg-red-900/30 px-2 py-1 rounded">Error</span>
+                                    
+                                    <span x-show="file.status === 'done' && file.isLocal" class="text-xs text-sky-400 bg-sky-900/30 px-2 py-1 rounded" title="Guardado localmente en la carpeta de salida">Terminado ✔</span>
+                                    
+                                    <!-- Download Button (only if web upload done) -->
+                                    <a x-show="file.status === 'done' && !file.isLocal" :href="file.result.downloadUrl" :download="file.result.filename" class="text-blue-400 hover:text-blue-300 ml-2" title="Descargar">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                        </svg>
+                                    </a>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Panel Lateral de Opciones -->
+            <div class="bg-slate-800 rounded-xl p-6 h-fit sticky top-8">
+                <h3 class="font-bold mb-4 border-b border-slate-700 pb-2">Ajustes de Conversión</h3>
+                
+                <div class="space-y-4">
+                    <!-- Calidad -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-sm font-medium text-slate-300">Calidad</label>
+                            <span class="text-xs text-blue-400 font-mono" x-text="settings.quality"></span>
+                        </div>
+                        <input type="range" min="1" max="100" x-model="settings.quality" class="w-full accent-blue-500 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <!-- Prefix / Suffix -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-sm font-medium text-slate-300 block mb-1">Prefijo</label>
+                            <input type="text" x-model="settings.prefix" placeholder="ej: min_" class="w-full bg-slate-700/50 border border-slate-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-slate-300 block mb-1">Sufijo</label>
+                            <input type="text" x-model="settings.suffix" placeholder="ej: _opt" class="w-full bg-slate-700/50 border border-slate-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-700">
+
+                    <!-- Opciones Checkbox -->
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" x-model="settings.lossless" class="w-4 h-4 rounded border-slate-600 bg-slate-700 text-blue-500 focus:ring-blue-600 focus:ring-offset-slate-800">
+                            <span class="text-sm text-slate-300">Modo Lossless (sin pérdida)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" x-model="settings.preserveTimestamps" class="w-4 h-4 rounded border-slate-600 bg-slate-700 text-blue-500 focus:ring-blue-600 focus:ring-offset-slate-800">
+                            <span class="text-sm text-slate-300">Preservar fechas (timestamps)</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Script de lógica frontal en AlpineJS -->
+    <script>
+        function converterApp() {
+            return {
+                mode: 'drag', // 'drag' or 'folder'
+                isDragging: false,
+                isConverting: false,
+                isScanning: false,
+                localConfig: {
+                    inputDir: '',
+                    outputDir: '',
+                    recursive: true
+                },
+                // Watcher to auto-update output path
+                init() {
+                    this.$watch('localConfig.inputDir', value => {
+                        if (value && !this.localConfig.outputDir) {
+                            // Automatically set output dir to input_dir/output
+                            this.localConfig.outputDir = value.replace(/\/$/, '') + '/output';
+                        }
+                    });
+                },
+                files: [], // Array of { isLocal: boolean, inputPath: string, filename: string, obj: File, status: 'pending'|'converting'|'done'|'error', result: null }
+                
+                get filesContentCompleted() {
+                    return this.files.filter(f => f.status === 'done' || f.status === 'error').length;
+                },
+                
+                get globalProgress() {
+                    if (this.files.length === 0) return 0;
+                    return Math.round((this.filesContentCompleted / this.files.length) * 100);
+                },
+
+                settings: {
+                    quality: 80,
+                    prefix: '',
+                    suffix: '',
+                    lossless: false,
+                    preserveTimestamps: true
+                },
+
+                handleDrop(e) {
+                    this.isDragging = false;
+                    this.addFiles(e.dataTransfer.files);
+                },
+
+                handleFileSelect(e) {
+                    this.addFiles(e.target.files);
+                },
+
+                addFiles(fileList) {
+                    for (let i = 0; i < fileList.length; i++) {
+                        const rootType = fileList[i].type;
+                        // Solo aceptamos imagenes jpg y png desde el navegador (carpetas no se pueden via web estándar facil)
+                        if (rootType.includes('image/jpeg') || rootType.includes('image/png') || rootType.includes('image/webp')) {
+                            this.files.push({
+                                isLocal: false,
+                                obj: fileList[i],
+                                status: 'pending',
+                                result: null
+                            });
+                        }
+                    }
+                },
+
+                async browseDirectory(targetField) {
+                    try {
+                        const response = await fetch('/browse_directory');
+                        const data = await response.json();
+                        if (response.ok && data.path) {
+                            if (targetField === 'inputDir') {
+                                this.localConfig.inputDir = data.path;
+                                // Auto set output folder relative to input
+                                if (!this.localConfig.outputDir) {
+                                    this.localConfig.outputDir = data.path.replace(/\/$/, '') + '/output';
+                                }
+                            } else {
+                                this.localConfig[targetField] = data.path;
+                            }
+                        } else if (data.error) {
+                            console.error('Error abriendo el explorador:', data.error);
+                        }
+                    } catch (e) {
+                        console.error('Falló la solicitud al explorador de archivos:', e);
+                    }
+                },
+
+                async scanFolder() {
+                    this.isScanning = true;
+                    this.clearFiles();
+                    try {
+                        const response = await fetch('/scan_directory', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                input_dir: this.localConfig.inputDir,
+                                recursive: this.localConfig.recursive
+                            })
+                        });
+                        const data = await response.json();
+                        if(response.ok) {
+                            if (data.files.length === 0) {
+                                alert("No se encontraron imágenes en la ruta seleccionada.");
+                            }
+                            for(const fp of data.files) {
+                                // Extract filename manually for display
+                                const filename = fp.split(/[\\/]/).pop();
+                                this.files.push({
+                                    isLocal: true,
+                                    inputPath: fp,
+                                    filename: filename,
+                                    status: 'pending',
+                                    result: null
+                                });
+                            }
+                        } else {
+                            alert("Error al escanear: " + data.error);
+                        }
+                    } catch (e) {
+                        alert("Error de conexión al escanear.");
+                    }
+                    this.isScanning = false;
+                },
+
+                clearFiles() {
+                    this.files = [];
+                },
+
+                async startConversion() {
+                    this.isConverting = true;
+                    
+                    const pendingFiles = this.files.filter(f => f.status === 'pending');
+                    
+                    // Convert files sequentially 
+                    for (const file of pendingFiles) {
+                        file.status = 'converting';
+                        
+                        try {
+                            let response, data;
+
+                            if (file.isLocal) {
+                                response = await fetch('/convert_local_file', {
+                                    method: 'POST',
+                                    headers: {'Content-Type': 'application/json'},
+                                    body: JSON.stringify({
+                                        input_path: file.inputPath,
+                                        output_dir: this.localConfig.outputDir,
+                                        base_input_dir: this.localConfig.inputDir,
+                                        quality: this.settings.quality,
+                                        prefix: this.settings.prefix,
+                                        suffix: this.settings.suffix,
+                                        lossless: this.settings.lossless,
+                                        preserve_timestamps: this.settings.preserveTimestamps
+                                    })
+                                });
+                                data = await response.json();
+                            } else {
+                                const formData = new FormData();
+                                formData.append('file', file.obj);
+                                formData.append('quality', this.settings.quality);
+                                formData.append('prefix', this.settings.prefix);
+                                formData.append('suffix', this.settings.suffix);
+                                formData.append('lossless', this.settings.lossless);
+                                formData.append('preserve_timestamps', this.settings.preserveTimestamps);
+
+                                response = await fetch('/convert', {
+                                    method: 'POST',
+                                    body: formData
+                                });
+                                data = await response.json();
+                            }
+                            
+                            if (response.ok) {
+                                file.status = 'done';
+                                file.result = data;
+                            } else {
+                                file.status = 'error';
+                                console.error('Error on server:', data.error);
+                            }
+                        } catch (e) {
+                            file.status = 'error';
+                            console.error('Request failed:', e);
+                        }
+                    }
+
+                    this.isConverting = false;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
